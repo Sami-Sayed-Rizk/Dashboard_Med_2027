@@ -1,4 +1,4 @@
-const CACHE = 'healthcare-dash-2027-v1';
+const CACHE = 'healthcare-dash-2027-2026-12-30';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
