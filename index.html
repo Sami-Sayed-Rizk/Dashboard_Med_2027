@@ -184,12 +184,12 @@ footer{position:relative;z-index:1}
     <div class="navrow">
       <div class="navcol">
         <button class="arrow" id="prevP" aria-label="السابق">›</button>
-        <span class="navlbl" id="prevLbl">الأسبوع السابق</span>
+        <span class="navlbl" id="prevLbl">الشهر السابق</span>
       </div>
-      <div class="periodlbl" id="periodLabel">من ٢٦ ديسمبر إلى ١ يناير</div>
+      <div class="periodlbl" id="periodLabel">ديسمبر ٢٠٢٦</div>
       <div class="navcol">
-        <button class="arrow" id="nextP" aria-label="التالي" disabled="">‹</button>
-        <span class="navlbl" id="nextLbl">الأسبوع التالي</span>
+        <button class="arrow" id="nextP" aria-label="التالي">‹</button>
+        <span class="navlbl" id="nextLbl">الشهر التالي</span>
       </div>
     </div>
     <div class="cbox swipe" id="dailyBox"><canvas id="daily" style="box-sizing: border-box; display: block; height: 300px; width: 652px;" width="652" height="300"></canvas></div>
@@ -211,7 +211,7 @@ footer{position:relative;z-index:1}
 <footer id="credit" class="">حقوق الإنشاء والتطوير - م.سامي سيد رزق - يناير 2027</footer>
 <input type="file" id="file" accept=".xlsx,.xls" hidden="">
 
-<div class="modal show" id="confirm">
+<div class="modal" id="confirm">
   <div class="glass">
     <h3>تأكيد تحديث البيانات</h3>
     <p id="confirmText">الفترة: من ١٤ ديسمبر إلى ٢٨ ديسمبر (15 يوم)
@@ -367,7 +367,7 @@ box.addEventListener('touchend',e=>{ if(sx===null)return; const dx=e.changedTouc
 // ---------- long press on the credit line = update ----------
 const credit=document.getElementById('credit');
 let pt=null;
-const startPress=()=>{credit.classList.add('press'); pt=setTimeout(()=>{pt=null; credit.classList.remove('press'); document.getElementById('file').click();},900);};
+const startPress=()=>{credit.classList.add('press'); pt=setTimeout(()=>{pt=null; credit.classList.remove('press'); },900);};
 const cancelPress=()=>{credit.classList.remove('press'); if(pt){clearTimeout(pt);pt=null;}};
 credit.addEventListener('pointerdown',startPress);
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>credit.addEventListener(ev,cancelPress));
@@ -449,10 +449,20 @@ function downloadBlob(blob,name){
   setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000);
 }
 function buildReleaseIndex(){
-  let h='<!doctype html>\n'+document.documentElement.outerHTML;
+  // copy the live page, but reset every transient UI state so the deployed PWA opens clean
+  const doc=document.documentElement.cloneNode(true);
+  doc.querySelectorAll('.modal.show,#toast.show').forEach(el=>el.classList.remove('show'));
+  doc.querySelectorAll('.press').forEach(el=>el.classList.remove('press'));
+  doc.querySelectorAll('button[disabled]').forEach(el=>el.removeAttribute('disabled'));
+  doc.querySelectorAll('[data-kpi]').forEach(el=>{el.style.removeProperty('--x');el.style.removeProperty('--y');});
+  doc.querySelectorAll('#groupSeg .chip').forEach(b=>b.classList.toggle('on', b.dataset.g==='all'));
+  doc.querySelectorAll('#metricSeg .chip').forEach(b=>b.classList.toggle('on', b.dataset.m==='members'));
+  doc.querySelectorAll('#vWeek,#vMonth').forEach(b=>b.classList.toggle('on', b.dataset.v==='week'));
+  let h='<!doctype html>\n'+doc.outerHTML;
   h=h.replace(/const DATA = \[[\s\S]*?\];\n/, ()=>'const DATA = '+JSON.stringify(DATA)+';\n');
+  h=h.replace("document.getElementById('file').click();", '');   // no update dialog in the deployed PWA
   if(!h.includes('rel="manifest"')) h=h.replace('</head>','<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#b8912f">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">\n</head>');
-  if(!h.includes("serviceWorker' in navigator")) h=h.replace('</body>',"<scr"+"ipt>if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}</scr"+"ipt>\n</body>");
+  if(!h.includes("serviceWorker' in navigator")) h=h.replace('</body>',"<scr"+"ipt>if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}</scr"+"ipt>\\n</body>");
   return h;
 }
 function releaseDownload(){
